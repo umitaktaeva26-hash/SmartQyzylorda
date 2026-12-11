@@ -1,0 +1,6 @@
+from django.db import migrations, models
+
+class Migration(migrations.Migration):
+    initial = True
+    dependencies = []
+    operations = [migrations.CreateModel(name="Complaint", fields=[("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")), ("description", models.TextField(max_length=2000, verbose_name="Өтініш мәтіні")), ("address", models.CharField(blank=True, max_length=250, verbose_name="Мекенжай / аудан")), ("category", models.CharField(max_length=80, verbose_name="Санат")), ("priority", models.CharField(choices=[("Төмен", "Төмен"), ("Орташа", "Орташа"), ("Жоғары", "Жоғары")], max_length=20, verbose_name="Басымдық")), ("explanation", models.TextField(verbose_name="Талдау түсіндірмесі")), ("responsible_department", models.CharField(max_length=180, verbose_name="Жауапты бағыт")), ("recommendation", models.TextField(verbose_name="Ұсыныс")), ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="Құрылған күні")), ("status", models.CharField(choices=[("Жаңа", "Жаңа"), ("Қаралуда", "Қаралуда"), ("Шешілді", "Шешілді")], default="Жаңа", max_length=20, verbose_name="Мәртебе"))], options={"verbose_name": "Өтініш", "verbose_name_plural": "Өтініштер", "ordering": ["-created_at"]})]
