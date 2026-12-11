@@ -1,4 +1,7 @@
 from django.contrib import messages
+from django.db.models import Count
+from django.utils import timezone
+from datetime import timedelta
 from django.shortcuts import get_object_or_404, redirect, render
 from .forms import ComplaintForm
 from .models import Complaint
@@ -27,7 +30,24 @@ def create_complaint(request):
     return render(request, "reports/create.html", {"form": form})
 
 def complaint_detail(request, pk):
-    return render(request, "reports/detail.html", {"complaint": get_object_or_404(Complaint, pk=pk)})
+    complaint = get_object_or_404(Complaint, pk=pk)
+    similar = Complaint.objects.none()
+    if complaint.neighborhood:
+        similar = Complaint.objects.filter(category=complaint.category, neighborhood__iexact=complaint.neighborhood).exclude(pk=pk)[:5]
+    return render(request, "reports/detail.html", {"complaint": complaint, "similar_complaints": similar})
+
+def city_pulse(request):
+    now = timezone.now()
+    recent = Complaint.objects.filter(created_at__gte=now - timedelta(days=30))
+    hot_spots = (recent.exclude(neighborhood="").values("neighborhood", "category")
+                 .annotate(total=Count("id")).order_by("-total", "neighborhood")[:8])
+    categories = recent.values("category").annotate(total=Count("id")).order_by("-total")
+    return render(request, "reports/impact.html", {
+        "total": Complaint.objects.count(), "month_total": recent.count(),
+        "open_total": Complaint.objects.exclude(status=Complaint.Status.RESOLVED).count(),
+        "resolved_total": Complaint.objects.filter(status=Complaint.Status.RESOLVED).count(),
+        "hot_spots": hot_spots, "categories": categories,
+    })
 
 def complaint_list(request):
     complaints = Complaint.objects.all()

@@ -467,3 +467,22 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* City pulse dashboard */
+.pulse-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:34px 0 56px; }
+.pulse-stats article,.pulse-panel { background:#fff; border:1px solid #e7ece9; border-radius:18px; padding:24px; }
+.pulse-stats article { display:flex; flex-direction:column; gap:8px; }
+.pulse-stats article span,.pulse-stats article small { color:#75817c; font-size:11px; letter-spacing:.08em; }
+.pulse-stats article b { color:#173d33; font-size:40px; line-height:1.1; }
+.pulse-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:60px; }
+.pulse-panel h2 { margin:12px 0 8px; font-size:25px; }
+.pulse-panel>p { color:#718079; font-size:14px; line-height:1.6; margin-bottom:24px; }
+.pulse-row { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:15px 0; border-top:1px solid #edf0ee; }
+.pulse-row span { display:flex; flex-direction:column; gap:5px; }
+.pulse-row span b { color:#243c34; font-size:14px; }
+.pulse-row span small { color:#84918a; font-size:12px; }
+.pulse-row>strong { display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; border-radius:50%; background:#eaf3ee; color:#26714e; }
+.similar-section { margin:42px 0; }
+.similar-section .section-head { margin-bottom:18px; }
+.empty-note { color:#798780; padding:18px 0; }
+@media (max-width:760px) { .pulse-stats { grid-template-columns:repeat(2,1fr); gap:10px; } .pulse-stats article { padding:17px; } .pulse-stats article b { font-size:32px; } .pulse-grid { grid-template-columns:1fr; } }

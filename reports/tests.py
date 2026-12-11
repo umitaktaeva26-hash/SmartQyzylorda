@@ -27,6 +27,22 @@ class ComplaintFlowTests(TestCase):
         item = Complaint.objects.create(description="Жолда шұңқыр бар", category="Жолдар мен көлік", priority="Орташа", explanation="Талдау", responsible_department="Жол бағыты", recommendation="Нақтылаңыз")
         self.assertEqual(self.client.get(reverse("complaint_detail", args=[item.pk])).status_code, 200)
 
+    def test_city_pulse_aggregates_and_similar_reports_by_neighborhood(self):
+        common = {"description": "Көшеде шам жанбайды", "category": "Көше жарығы", "priority": "Орташа", "explanation": "Талдау", "responsible_department": "Жарық бағыты", "recommendation": "Хабарлау", "neighborhood": "Сол жағалау"}
+        first = Complaint.objects.create(**common)
+        Complaint.objects.create(**{**common, "description": "Шам әлі жанбайды"})
+        detail = self.client.get(reverse("complaint_detail", args=[first.pk]))
+        self.assertContains(detail, "ұқсас өтініштер")
+        self.assertContains(detail, "#2")
+        pulse = self.client.get(reverse("city_pulse"))
+        self.assertEqual(pulse.status_code, 200)
+        self.assertContains(pulse, "Сол жағалау")
+
+    def test_city_pulse_handles_empty_data(self):
+        response = self.client.get(reverse("city_pulse"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Аудан дерегі әзірге жоқ")
+
     def test_demo_rejects_empty_input(self):
         with self.assertRaises(ValueError):
             analyze_complaint("   ")

@@ -13,6 +13,7 @@ class Complaint(models.Model):
 
     description = models.TextField("Өтініш мәтіні", max_length=2000)
     address = models.CharField("Мекенжай / аудан", max_length=250, blank=True)
+    neighborhood = models.CharField("Аудан / шағынаудан", max_length=120, blank=True, db_index=True)
     category = models.CharField("Санат", max_length=80)
     priority = models.CharField("Басымдық", max_length=20, choices=Priority.choices)
     explanation = models.TextField("Талдау түсіндірмесі")

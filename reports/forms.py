@@ -4,8 +4,8 @@ from .models import Complaint
 class ComplaintForm(forms.ModelForm):
     class Meta:
         model = Complaint
-        fields = ["description", "address"]
-        widgets = {"description": forms.Textarea(attrs={"rows": 6, "placeholder": "Мәселені қысқаша сипаттаңыз…"}), "address": forms.TextInput(attrs={"placeholder": "Аудан немесе мекенжай (міндетті емес)"})}
+        fields = ["description", "neighborhood", "address"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 6, "placeholder": "Мәселені қысқаша сипаттаңыз…"}), "neighborhood": forms.TextInput(attrs={"placeholder": "Мысалы: Сол жағалау (міндетті емес)"}), "address": forms.TextInput(attrs={"placeholder": "Көше немесе бағдар (міндетті емес)"})}
         error_messages = {"description": {"required": "Өтініш мәтінін енгізіңіз."}}
 
     def clean_description(self):
