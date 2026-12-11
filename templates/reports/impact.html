@@ -1,1 +1,44 @@
-{% extends 'reports/base.html' %}{% block title %}Қала импульсі — Smart Qyzylorda AI{% endblock %}{% block content %}<div class="page-head compact"><span class="eyebrow">ҚАЛАНЫҢ АШЫҚ ДЕРЕГІ</span><h1>Қала <em>импульсі.</em></h1><p>Тұрғындар хабарлаған мәселелердің 30 күндік көрінісі. Сандар жүйеге түскен нақты өтініштерден есептеледі.</p></div><section class="pulse-stats"><article><span>СОҢҒЫ 30 КҮН</span><b>{{ month_total }}</b><small>жаңа өтініш</small></article><article><span>АШЫҚ МӘСЕЛЕЛЕР</span><b>{{ open_total }}</b><small>шешім күтіп тұр</small></article><article><span>ШЕШІЛГЕНІ</span><b>{{ resolved_total }}</b><small>барлық кезең</small></article><article><span>БАРЛЫҒЫ</span><b>{{ total }}</b><small>өтініш</small></article></section><section class="pulse-grid"><article class="pulse-panel"><span class="eyebrow">ҚАЙ ЖЕРДЕ ҚАЙТАЛАНАДЫ?</span><h2>Аудан × мәселе</h2><p>Бір ауданда жиі қайталанған санаттар шоғырлануды анықтауға көмектеседі.</p>{% for spot in hot_spots %}<div class="pulse-row"><span><b>{{ spot.neighborhood }}</b><small>{{ spot.category }}</small></span><strong>{{ spot.total }}</strong></div>{% empty %}<div class="empty-state"><span>⌖</span><h2>Аудан дерегі әзірге жоқ</h2><p>Өтініш жібергенде аудан атауын көрсетіңіз.</p></div>{% endfor %}</article><article class="pulse-panel"><span class="eyebrow">САНАТ БОЙЫНША</span><h2>Соңғы 30 күн</h2><p>Мәселелерді қалаға әсер ететін бағыттар бойынша жинақтау.</p>{% for item in categories %}<div class="pulse-row"><span><b>{{ item.category }}</b><small>өтініш</small></span><strong>{{ item.total }}</strong></div>{% empty %}<p class="empty-note">Соңғы 30 күнде дерек жоқ.</p>{% endfor %}</article></section><section class="callout"><div><span class="eyebrow">ҚАЛАНЫҢ ДЕРЕГІНЕ ҮЛЕС ҚОСЫҢЫЗ</span><h2>Мәселені көрдіңіз бе?</h2></div><a class="button button-light" href="{% url 'complaint_create' %}">Өтініш қалдыру <span>→</span></a></section>{% endblock %}
+{% extends 'reports/base.html' %}{% block title %}Қала импульсі — Smart Qyzylorda AI{% endblock %}{% block content %}<div class="page-head compact"><span class="eyebrow">ҚАЛАНЫҢ АШЫҚ ДЕРЕГІ</span><h1>Қала <em>импульсі.</em></h1><p>Тұрғындар хабарлаған мәселелердің 30 күндік көрінісі. Сандар жүйеге түскен нақты өтініштерден есептеледі.</p><div class="live-controls"><span class="live-indicator"><i></i> LIVE</span><span id="live-updated">Дерек жүктелуде…</span><button id="live-toggle" class="live-toggle" type="button" aria-pressed="true">Live жаңарту: қосулы</button></div></div><section class="pulse-stats"><article><span>СОҢҒЫ 30 КҮН</span><b id="metric-month">{{ month_total }}</b><small>жаңа өтініш</small></article><article><span>АШЫҚ МӘСЕЛЕЛЕР</span><b id="metric-open">{{ open_total }}</b><small>шешім күтіп тұр</small></article><article><span>ШЕШІЛГЕНІ</span><b id="metric-resolved">{{ resolved_total }}</b><small>барлық кезең</small></article><article><span>БАРЛЫҒЫ</span><b id="metric-total">{{ total }}</b><small>өтініш</small></article></section><section class="pulse-grid"><article class="pulse-panel"><span class="eyebrow">ҚАЙ ЖЕРДЕ ҚАЙТАЛАНАДЫ?</span><h2>Аудан × мәселе</h2><p>Бір ауданда жиі қайталанған санаттар шоғырлануды анықтауға көмектеседі.</p><div id="hot-spots">{% for spot in hot_spots %}<div class="pulse-row"><span><b>{{ spot.neighborhood }}</b><small>{{ spot.category }}</small></span><strong>{{ spot.total }}</strong></div>{% empty %}<p class="empty-note">Аудан дерегі әзірге жоқ. Өтініште аудан атауын көрсетіңіз.</p>{% endfor %}</div></article><article class="pulse-panel"><span class="eyebrow">САНАТ БОЙЫНША</span><h2>Соңғы 30 күн</h2><p>Мәселелерді қалаға әсер ететін бағыттар бойынша жинақтау.</p><div id="category-totals">{% for item in categories %}<div class="pulse-row"><span><b>{{ item.category }}</b><small>өтініш</small></span><strong>{{ item.total }}</strong></div>{% empty %}<p class="empty-note">Соңғы 30 күнде дерек жоқ.</p>{% endfor %}</div></article></section><section class="callout"><div><span class="eyebrow">ҚАЛАНЫҢ ДЕРЕГІНЕ ҮЛЕС ҚОСЫҢЫЗ</span><h2>Мәселені көрдіңіз бе?</h2></div><a class="button button-light" href="{% url 'complaint_create' %}">Өтініш қалдыру <span>→</span></a></section><script>
+(() => {
+  const url = window.location.pathname;
+  const updated = document.getElementById('live-updated');
+  const toggle = document.getElementById('live-toggle');
+  let enabled = true;
+  const setText = (id, value) => { document.getElementById(id).textContent = value; };
+  const drawRows = (id, rows, first, second) => {
+    const parent = document.getElementById(id);
+    parent.replaceChildren();
+    if (!rows.length) {
+      const empty = document.createElement('p'); empty.className = 'empty-note';
+      empty.textContent = id === 'hot-spots' ? 'Аудан дерегі әзірге жоқ. Өтініште аудан атауын көрсетіңіз.' : 'Соңғы 30 күнде дерек жоқ.';
+      parent.append(empty); return;
+    }
+    rows.forEach(row => {
+      const line = document.createElement('div'); line.className = 'pulse-row';
+      const labels = document.createElement('span'); const main = document.createElement('b'); main.textContent = row[first];
+      const sub = document.createElement('small'); sub.textContent = id === 'hot-spots' ? row[second] : 'өтініш';
+      const count = document.createElement('strong'); count.textContent = row.total;
+      labels.append(main, sub); line.append(labels, count); parent.append(line);
+    });
+  };
+  const refresh = async () => {
+    if (!enabled || document.hidden) return;
+    try {
+      const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}, cache: 'no-store'});
+      if (!response.ok) throw new Error('Жаңарту сәтсіз');
+      const data = await response.json();
+      setText('metric-month', data.month_total); setText('metric-open', data.open_total);
+      setText('metric-resolved', data.resolved_total); setText('metric-total', data.total);
+      drawRows('hot-spots', data.hot_spots, 'neighborhood', 'category');
+      drawRows('category-totals', data.categories, 'category');
+      updated.textContent = `Соңғы жаңарту: ${new Date(data.updated_at).toLocaleTimeString()}`;
+    } catch (_) { updated.textContent = 'Байланыс жоқ · қайта қосылса жаңартады'; }
+  };
+  toggle.addEventListener('click', () => {
+    enabled = !enabled; toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.textContent = `Live жаңарту: ${enabled ? 'қосулы' : 'тоқтатылды'}`;
+    if (enabled) refresh(); else updated.textContent = 'Автоматты жаңарту тоқтатылды';
+  });
+  refresh(); window.setInterval(refresh, 15000);
+})();
+</script>{% endblock %}

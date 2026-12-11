@@ -485,4 +485,10 @@ footer {
 .similar-section { margin:42px 0; }
 .similar-section .section-head { margin-bottom:18px; }
 .empty-note { color:#798780; padding:18px 0; }
+.live-controls { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:20px; color:#75817c; font-size:12px; }
+.live-indicator { display:inline-flex; align-items:center; gap:7px; color:#247448; font-weight:700; letter-spacing:.08em; }
+.live-indicator i { display:block; width:8px; height:8px; border-radius:50%; background:#36a86b; box-shadow:0 0 0 4px #e1f3e8; animation:live-pulse 1.8s infinite; }
+.live-toggle { border:1px solid #dce6df; border-radius:999px; background:#fff; padding:8px 13px; color:#37594a; font:inherit; cursor:pointer; }
+.live-toggle:hover { background:#f1f7f3; }
+@keyframes live-pulse { 50% { box-shadow:0 0 0 8px #e1f3e800; } }
 @media (max-width:760px) { .pulse-stats { grid-template-columns:repeat(2,1fr); gap:10px; } .pulse-stats article { padding:17px; } .pulse-stats article b { font-size:32px; } .pulse-grid { grid-template-columns:1fr; } }

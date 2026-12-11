@@ -3,6 +3,7 @@ from django.db.models import Count
 from django.utils import timezone
 from datetime import timedelta
 from django.shortcuts import get_object_or_404, redirect, render
+from django.http import JsonResponse
 from .forms import ComplaintForm
 from .models import Complaint
 from .services import analyze_complaint
@@ -37,17 +38,22 @@ def complaint_detail(request, pk):
     return render(request, "reports/detail.html", {"complaint": complaint, "similar_complaints": similar})
 
 def city_pulse(request):
-    now = timezone.now()
-    recent = Complaint.objects.filter(created_at__gte=now - timedelta(days=30))
-    hot_spots = (recent.exclude(neighborhood="").values("neighborhood", "category")
-                 .annotate(total=Count("id")).order_by("-total", "neighborhood")[:8])
-    categories = recent.values("category").annotate(total=Count("id")).order_by("-total")
-    return render(request, "reports/impact.html", {
+    data = city_pulse_data()
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse(data)
+    return render(request, "reports/impact.html", data)
+
+def city_pulse_data():
+    recent = Complaint.objects.filter(created_at__gte=timezone.now() - timedelta(days=30))
+    return {
         "total": Complaint.objects.count(), "month_total": recent.count(),
         "open_total": Complaint.objects.exclude(status=Complaint.Status.RESOLVED).count(),
         "resolved_total": Complaint.objects.filter(status=Complaint.Status.RESOLVED).count(),
-        "hot_spots": hot_spots, "categories": categories,
-    })
+        "hot_spots": list(recent.exclude(neighborhood="").values("neighborhood", "category")
+                           .annotate(total=Count("id")).order_by("-total", "neighborhood")[:8]),
+        "categories": list(recent.values("category").annotate(total=Count("id")).order_by("-total")),
+        "updated_at": timezone.localtime().isoformat(timespec="seconds"),
+    }
 
 def complaint_list(request):
     complaints = Complaint.objects.all()
