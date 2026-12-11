@@ -4,8 +4,9 @@ from django.utils import timezone
 from datetime import timedelta
 from django.shortcuts import get_object_or_404, redirect, render
 from django.http import JsonResponse
-from .forms import ComplaintForm
-from .models import Complaint
+from django.urls import reverse
+from .forms import ComplaintForm, SolutionProposalForm, ComplaintCommentForm
+from .models import Complaint, SolutionProposal, SolutionVote, ComplaintComment
 from .services import analyze_complaint
 
 def home(request):
@@ -35,7 +36,52 @@ def complaint_detail(request, pk):
     similar = Complaint.objects.none()
     if complaint.neighborhood:
         similar = Complaint.objects.filter(category=complaint.category, neighborhood__iexact=complaint.neighborhood).exclude(pk=pk)[:5]
-    return render(request, "reports/detail.html", {"complaint": complaint, "similar_complaints": similar})
+    proposals = complaint.solutions.annotate(vote_count=Count("votes")).order_by("-vote_count", "created_at")
+    session_key = request.session.session_key
+    voted_ids = set(SolutionVote.objects.filter(proposal__complaint=complaint, voter_session=session_key).values_list("proposal_id", flat=True)) if session_key else set()
+    return render(request, "reports/detail.html", {"complaint": complaint, "similar_complaints": similar, "proposals": proposals, "voted_ids": voted_ids, "solution_form": SolutionProposalForm(), "comments": complaint.comments.all(), "comment_form": ComplaintCommentForm()})
+
+def add_complaint_comment(request, pk):
+    complaint = get_object_or_404(Complaint, pk=pk)
+    if request.method != "POST":
+        return redirect("complaint_detail", pk=pk)
+    form = ComplaintCommentForm(request.POST)
+    if form.is_valid():
+        comment = form.save(commit=False)
+        comment.complaint = complaint
+        comment.save()
+        messages.success(request, "Пікіріңіз жарияланды.")
+        return redirect(f"{reverse('complaint_detail', args=[pk])}#discussion")
+    messages.error(request, "Пікір жарияланбады: " + " ".join(error for errors in form.errors.values() for error in errors))
+    return redirect(f"{reverse('complaint_detail', args=[pk])}#discussion")
+
+def add_solution(request, pk):
+    complaint = get_object_or_404(Complaint, pk=pk)
+    if request.method != "POST":
+        return redirect("complaint_detail", pk=pk)
+    form = SolutionProposalForm(request.POST)
+    if form.is_valid():
+        proposal = form.save(commit=False)
+        proposal.complaint = complaint
+        proposal.save()
+        messages.success(request, "Ұсынысыңыз қосылды. Тұрғындар оған дауыс бере алады.")
+        return redirect(f"{reverse('complaint_detail', args=[pk])}#solutions")
+    messages.error(request, "Ұсыныс қосылмады: " + " ".join(error for errors in form.errors.values() for error in errors))
+    return redirect("complaint_detail", pk=pk)
+
+def vote_solution(request, pk, solution_id):
+    if request.method != "POST":
+        return redirect("complaint_detail", pk=pk)
+    complaint = get_object_or_404(Complaint, pk=pk)
+    proposal = get_object_or_404(SolutionProposal, pk=solution_id, complaint=complaint)
+    if request.session.session_key is None:
+        request.session.create()
+    _, created = SolutionVote.objects.get_or_create(proposal=proposal, voter_session=request.session.session_key)
+    if created:
+        messages.success(request, "Дауыс қабылданды. Рақмет!")
+    else:
+        messages.info(request, "Бұл ұсынысқа осы браузерден дауыс берілген.")
+    return redirect(f"{reverse('complaint_detail', args=[pk])}#solution-{solution_id}")
 
 def city_pulse(request):
     data = city_pulse_data()
@@ -49,6 +95,7 @@ def city_pulse_data():
         "total": Complaint.objects.count(), "month_total": recent.count(),
         "open_total": Complaint.objects.exclude(status=Complaint.Status.RESOLVED).count(),
         "resolved_total": Complaint.objects.filter(status=Complaint.Status.RESOLVED).count(),
+        "solution_total": SolutionProposal.objects.count(),
         "hot_spots": list(recent.exclude(neighborhood="").values("neighborhood", "category")
                            .annotate(total=Count("id")).order_by("-total", "neighborhood")[:8]),
         "categories": list(recent.values("category").annotate(total=Count("id")).order_by("-total")),

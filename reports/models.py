@@ -29,3 +29,42 @@ class Complaint(models.Model):
 
     def __str__(self):
         return f"#{self.pk} — {self.category}"
+
+
+class SolutionProposal(models.Model):
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="solutions", verbose_name="Өтініш")
+    body = models.TextField("Шешім ұсынысы", max_length=1200)
+    created_at = models.DateTimeField("Ұсынылған уақыты", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Шешім ұсынысы"
+        verbose_name_plural = "Шешім ұсыныстары"
+
+    def __str__(self):
+        return f"Өтініш #{self.complaint_id} шешімі"
+
+
+class SolutionVote(models.Model):
+    proposal = models.ForeignKey(SolutionProposal, on_delete=models.CASCADE, related_name="votes", verbose_name="Ұсыныс")
+    voter_session = models.CharField("Сеанс кілті", max_length=40)
+    created_at = models.DateTimeField("Дауыс берілген уақыты", auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["proposal", "voter_session"], name="one_vote_per_solution_session")]
+        verbose_name = "Шешімге дауыс"
+        verbose_name_plural = "Шешімдерге дауыстар"
+
+
+class ComplaintComment(models.Model):
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="comments", verbose_name="Өтініш")
+    body = models.TextField("Түсініктеме", max_length=1200)
+    created_at = models.DateTimeField("Жарияланған уақыты", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Тұрғын пікірі"
+        verbose_name_plural = "Тұрғын пікірлері"
+
+    def __str__(self):
+        return f"Өтініш #{self.complaint_id} пікірі"
